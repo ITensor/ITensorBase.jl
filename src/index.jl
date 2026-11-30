@@ -115,14 +115,11 @@ function Base.isless(n1::IndexName, n2::IndexName)
     t2 = (uuid(n2), plev(n2), keys(tags_stored(n2)), values(tags_stored(n2)))
     return isless(t1, t2)
 end
-# Hashing the tags costs several times more than the rest, so it is skipped when there are
-# none. Equal names have equal tags, so they still hash equally.
 function Base.hash(n::IndexName, h::UInt)
     h = hash(:IndexName, h)
     h = hash(uuid(n), h)
     h = hash(plev(n), h)
-    t = tags_stored(n)
-    isempty(t) || (h = hash(t, h))
+    h = hash(tags_stored(n), h)
     return h
 end
 
