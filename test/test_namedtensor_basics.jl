@@ -5,7 +5,7 @@ using ITensorBase: @names, AbstractNamedTensor, Name, NameMismatch, Named,
     product, rename, setnames, unname, unnamed, unnamedtype
 using LinearAlgebra: LinearAlgebra
 using Random: default_rng
-using TensorAlgebra: ConjArray, datatype
+using TensorAlgebra: TensorAlgebra as TA, ConjArray, datatype
 using Test: @test, @test_throws, @testset
 using VectorInterface: scalartype
 
@@ -235,7 +235,7 @@ end
         @test a′ isa Matrix{elt}
         @test a′ == transpose(a)
         a′ = unnamed(na, ("j", "i"))
-        @test a′ isa PermutedDimsArray{elt}
+        @test a′ isa TA.PermutedDimsArray{elt}
         @test a′ == transpose(a)
         nb = setnames(na, ("k", "j"))
         @test inds(nb) == [NamedUnitRange(1:3, "k"), NamedUnitRange(1:4, "j")]
@@ -273,13 +273,13 @@ end
         @test unnamed(na′) isa Matrix{elt}
         @test a == permutedims(unnamed(na′), (2, 1))
         na′ = aligned(na, ("j", "i"))
-        @test unnamed(na′) isa PermutedDimsArray{elt}
+        @test unnamed(na′) isa TA.PermutedDimsArray{elt}
         @test a == permutedims(unnamed(na′), (2, 1))
         na′ = align(na, (j, i))
         @test unnamed(na′) isa Matrix{elt}
         @test a == permutedims(unnamed(na′), (2, 1))
         na′ = aligned(na, (j, i))
-        @test unnamed(na′) isa PermutedDimsArray{elt}
+        @test unnamed(na′) isa TA.PermutedDimsArray{elt}
         @test a == permutedims(unnamed(na′), (2, 1))
         # The map form of `align` takes a codomain and a domain tuple. A dense backend
         # ignores the split and stores the reordered result flat, matching the flat form.
