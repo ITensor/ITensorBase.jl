@@ -30,6 +30,13 @@ using UUIDs: UUID
         @test isless(n1, n2)
         @test hash(n1) ≠ hash(n2)
 
+        # Names that differ only in their tags hash equally but stay distinct as keys.
+        n1 = IndexName(; uuid = UUID(0), tags = "X" => "Y")
+        n2 = IndexName(; uuid = UUID(0), tags = "X" => "Z")
+        @test !isequal(n1, n2)
+        @test hash(n1) ≡ hash(n2)
+        @test length(Set([n1, n2])) == 2
+
         for tagspec in (
                 Dict(["X" => "Y"]), ["X" => "Y"], ("X" => "Y",), "X" => "Y",
                 Dict([:X => :Y]), (:X => :Y,),
