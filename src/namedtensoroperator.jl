@@ -29,7 +29,6 @@ state(a) = throw(MethodError(state, (a,)))
 # Operator representation of the named state given pairs of named output and input indices.
 operator(a, output, input) = throw(MethodError(operator, (a, output, input)))
 
-# Get the output dimension names of the operator.
 """
     outputnames(a)
 
@@ -52,7 +51,6 @@ See also [`inputnames`](@ref), [`operator`](@ref), [`apply`](@ref).
 """
 outputnames(a::AbstractNamedTensor{DimName}) where {DimName} = DimName[]
 
-# Get the input dimension names of the operator.
 """
     inputnames(a)
 
