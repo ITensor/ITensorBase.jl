@@ -79,8 +79,7 @@ end
 # (an `NTuple{N,Int}`) rather than `Tuple(perm)` (a length-non-inferrable `Tuple{Vararg{Int}}`)
 # lets `permuteddims` build a concretely-typed wrapper, roughly halving the permute cost. Using
 # `TensorAlgebra.ndims` and leaving `array` unrestricted covers non-`AbstractArray` backends such
-# as a `TensorMap`, whose permuted view is a `TensorAlgebra.PermutedDims` rather than a
-# `TensorAlgebra.PermutedDimsArray`.
+# as a `TensorMap`.
 @noinline function _permuteddims_to(array, perm)
     return permuteddims(array, ntuple(i -> perm[i], Val(TensorAlgebra.ndims(array))))
 end

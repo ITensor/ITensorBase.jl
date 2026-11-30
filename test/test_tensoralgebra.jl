@@ -4,8 +4,8 @@ using LinearAlgebra: mul!, norm, tr
 using MatrixAlgebraKit: left_null, left_orth, left_polar, lq_compact, lq_full, qr_compact,
     qr_full, right_null, right_orth, right_polar, svd_compact, svd_trunc, svd_vals
 using StableRNGs: StableRNG
-using TensorAlgebra: TensorAlgebra, contract, directsum, matricize, project, trivialrange,
-    unchecked_project, unmatricize
+using TensorAlgebra: TensorAlgebra as TA, contract, directsum, matricize, project,
+    trivialrange, unchecked_project, unmatricize
 using Test: @test, @test_broken, @testset
 
 @testset "TensorAlgebra (eltype=$(elt))" for elt in
@@ -227,18 +227,18 @@ using Test: @test, @test_broken, @testset
 end
 
 # Records each call, then contracts with the default algorithm.
-struct RecordingContract <: TensorAlgebra.ContractAlgorithm
+struct RecordingContract <: TA.ContractAlgorithm
     calls::Base.RefValue{Int}
 end
-function TensorAlgebra.contractpermconjadd!(
+function TA.contractpermconjadd!(
         alg::RecordingContract, a_dest, perm_dest_codomain, perm_dest_domain,
         isconj1::Bool, a1, perm1_codomain, perm1_domain,
         isconj2::Bool, a2, perm2_codomain, perm2_domain,
         α::Number, β::Number
     )
     alg.calls[] += 1
-    return TensorAlgebra.contractpermconjadd!(
-        TensorAlgebra.MatricizeContract(), a_dest, perm_dest_codomain, perm_dest_domain,
+    return TA.contractpermconjadd!(
+        TA.MatricizeContract(), a_dest, perm_dest_codomain, perm_dest_domain,
         isconj1, a1, perm1_codomain, perm1_domain, isconj2, a2, perm2_codomain,
         perm2_domain,
         α, β

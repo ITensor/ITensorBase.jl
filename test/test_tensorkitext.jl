@@ -2,7 +2,7 @@ using ITensorBase: ITensorBase, ITensor, Index, align, name, prime, unnamed
 using LinearAlgebra: norm
 using MatrixAlgebraKit: qr_compact, svd_compact
 using StableRNGs: StableRNG
-using TensorAlgebra: TensorAlgebra, matricize, project, unchecked_project, unmatricize
+using TensorAlgebra: TensorAlgebra as TA, matricize, project, unchecked_project, unmatricize
 using TensorKit: TensorKit as TK, @tensor, AbstractTensorMap, SU2Irrep, U1Irrep, Vect, ←, ⊗
 using Test: @test, @test_throws, @testset
 
@@ -36,10 +36,10 @@ using Test: @test, @test_throws, @testset
         @test name(conj(i)) == name(i)
 
         # `isdual`/`dual` forward to the underlying space.
-        @test TensorAlgebra.isdual(i) == false
-        @test TensorAlgebra.isdual(conj(i)) == true
-        @test unnamed(TensorAlgebra.dual(i)) == TK.dual(Vi)
-        @test name(TensorAlgebra.dual(i)) == name(i)
+        @test TA.isdual(i) == false
+        @test TA.isdual(conj(i)) == true
+        @test unnamed(TA.dual(i)) == TK.dual(Vi)
+        @test name(TA.dual(i)) == name(i)
 
         # Equality is dual-insensitive: an index equals its dual (same name, same ungraded
         # extent), hashes match, and a fresh index of the same space is a distinct leg. This is
@@ -103,10 +103,10 @@ using Test: @test, @test_throws, @testset
         # `trivialrange` mints a fresh trivial axis over the native space (used e.g. by the
         # boundary-MPS setup), routing through the `NamedUnitRange(::ElementarySpace, name)`
         # constructor.
-        t1 = TensorAlgebra.trivialrange(i)
+        t1 = TA.trivialrange(i)
         @test t1 isa Index
         @test length(t1) == 1
-        tn = TensorAlgebra.trivialrange(i, 3)
+        tn = TA.trivialrange(i, 3)
         @test tn isa Index
         @test length(tn) == 3
         @test name(tn) != name(i)
@@ -123,7 +123,7 @@ using Test: @test, @test_throws, @testset
         @test unnamed(rand(rng, elt, (i,), (j,))) isa AbstractTensorMap
         @test norm(unnamed(zeros(elt, (i,), (j,)))) == 0
         # The friendly forms agree with the underlying `TensorAlgebra` map hooks.
-        @test TK.space(unnamed(TensorAlgebra.randn_map(elt, (i, j), (k,)))) ==
+        @test TK.space(unnamed(TA.randn_map(elt, (i, j), (k,)))) ==
             TK.space(unnamed(randn(elt, (i, j), (k,))))
         # An empty codomain builds an all-domain `TensorMap`, the mirror of an empty domain. The
         # space type is read from the domain, since the empty codomain carries none. An all-empty
