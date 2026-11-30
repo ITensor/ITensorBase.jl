@@ -37,30 +37,16 @@ end
 unnamed_linear(a::AbstractNamedTensor) = unnamed(a)
 unnamed_linear(a::Number) = a
 
-# Align every leaf to `nms` through the `PermutedDims` wrapper (all-codomain output). Used for a sum's
+# Align every leaf to `nms` through a lazy permutation (all-codomain output). Used for a sum's
 # addends and for every in-place `copyto!` (aligned to the destination).
 function unnamed_linear_aligned(a::TA.LinearBroadcasted, nms)
     return TA.linearbroadcasted(
         TA.operation(a), map(x -> unnamed_linear_aligned(x, nms), TA.arguments(a))...
     )
 end
-function unnamed_linear_aligned(a::AbstractNamedTensor, nms)
-    return _broadcast_permuteddims(unnamed(a), getperm(names(a), nms))
-end
+unnamed_linear_aligned(a::AbstractNamedTensor, nms) = unnamed(a, nms)
 unnamed_linear_aligned(a::Number, nms) = a
 
-# Broadcasting-only alignment: unlike the public `unnamed(a, nms)` (which returns a
-# `Base.PermutedDimsArray`, a full array), this wraps in `TensorAlgebra.PermutedDims`, which stores
-# the permutation in a field rather than a type parameter, so it builds cheaply and type-stably
-# from the runtime permutation and is a broadcast leaf the linear-combination fold absorbs via
-# `bipermutedimsopadd!`. `PermutedDims` has almost no array interface, so it stays confined to this
-# hot path and is never handed back to users. Function barrier: `unnamed(a)` is abstractly typed,
-# so dispatching on the concrete array makes the rank a compile-time constant for the inferrable
-# `ntuple(…, Val(ndims))` permutation. The rank comes from `TensorAlgebra.ndims`, which also
-# covers non-`AbstractArray` backends like a `TensorMap`.
-@noinline function _broadcast_permuteddims(array, perm)
-    return TA.PermutedDims(array, ntuple(i -> perm[i], Val(TA.ndims(array))))
-end
 # Skip Base's shape-combination step: named broadcasts don't need the `NamedUnitRange` axis
 # machinery. Name compatibility is handled by the per-operand alignment in `unnamed_linear_aligned`
 # (via `getperm`), and unnamed-shape compatibility by TensorAlgebra.
