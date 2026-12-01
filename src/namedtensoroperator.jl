@@ -17,7 +17,7 @@ on its own. For a plain tensor that is not an operator, `state` returns it uncha
 # Examples
 
 ```jldoctest
-julia> a = nameddims(zeros(2), (:i,));
+julia> a = NamedTensor(zeros(2), (:i,));
 
 julia> state(a) == a
 true
@@ -90,12 +90,12 @@ julia> op = operator(zeros(2, 2), ("i",), ("j",));
 
 julia> outputinds(op)
 1-element Vector{NamedUnitRange{String, Int64, Base.OneTo{Int64}}}:
- named(Base.OneTo(2), "i")
+ NamedOneTo(2, "i")
 ```
 
 See also [`outputnames`](@ref), [`inputinds`](@ref), [`outputaxes`](@ref), [`operator`](@ref).
 """
-outputinds(a::AbstractNamedTensor) = inds(a)[dims(a, outputnames(a))]
+outputinds(a::AbstractNamedTensor) = inds(a)[findnames(a, outputnames(a))]
 
 """
     outputaxes(a)
@@ -108,7 +108,9 @@ shape.
 
 See also [`outputinds`](@ref), [`inputaxes`](@ref), [`operator`](@ref).
 """
-outputaxes(a::AbstractNamedTensor) = map(Base.Fix1(inds, a), Tuple(dims(a, outputnames(a))))
+function outputaxes(a::AbstractNamedTensor)
+    return map(Base.Fix1(inds, a), Tuple(findnames(a, outputnames(a))))
+end
 
 """
     inputinds(a)
@@ -127,12 +129,12 @@ julia> op = operator(zeros(2, 2), ("i",), ("j",));
 
 julia> inputinds(op)
 1-element Vector{NamedUnitRange{String, Int64, Base.OneTo{Int64}}}:
- named(Base.OneTo(2), "j")
+ NamedOneTo(2, "j")
 ```
 
 See also [`inputnames`](@ref), [`outputinds`](@ref), [`inputaxes`](@ref), [`operator`](@ref).
 """
-inputinds(a::AbstractNamedTensor) = conj.(inds(a)[dims(a, inputnames(a))])
+inputinds(a::AbstractNamedTensor) = conj.(inds(a)[findnames(a, inputnames(a))])
 
 """
     inputaxes(a)
@@ -144,7 +146,7 @@ the non-dual domain space, so `a * randn(inputaxes(a))` contracts.
 See also [`inputinds`](@ref), [`outputaxes`](@ref), [`operator`](@ref).
 """
 function inputaxes(a::AbstractNamedTensor)
-    return map(conj ∘ Base.Fix1(inds, a), Tuple(dims(a, inputnames(a))))
+    return map(conj ∘ Base.Fix1(inds, a), Tuple(findnames(a, inputnames(a))))
 end
 
 # `outputname(a, i, default)` returns the output name paired with input name `i`, and
@@ -172,7 +174,7 @@ end
 # every name shared between `x` and `y` must be an input of `x` that is not also an input of
 # `y`. Landing an input of `x` on an input of `y`, or sharing any other name, is rejected.
 function check_apply(x::AbstractNamedTensor, y::AbstractNamedTensor)
-    for s in intersect(dimnames(x), dimnames(y))
+    for s in smallintersect(names(x), names(y))
         if !(s in inputnames(x)) || (s in inputnames(y))
             throw(
                 ArgumentError(
@@ -200,7 +202,7 @@ unchanged; applying it to another operator gives an operator.
 ```jldoctest
 julia> op = operator(reshape(Float64[1, 0, 0, 1], 2, 2), ("i",), ("j",));
 
-julia> v = nameddims([3.0, 4.0], ("j",));
+julia> v = NamedTensor([3.0, 4.0], ("j",));
 
 julia> apply(op, v) == v
 true
@@ -213,9 +215,9 @@ function apply(x::AbstractNamedTensor, y::AbstractNamedTensor)
     check_apply(x, y)
     xy = x * y
     relabels = [
-        ox => ix for (ox, ix) in zip(outputnames(x), inputnames(x)) if ix in dimnames(y)
+        ox => ix for (ox, ix) in zip(outputnames(x), inputnames(x)) if ix in names(y)
     ]
-    result = replacedimnames(xy, relabels...)
+    result = rename(xy, relabels...)
     # A result with no surviving pairing is a plain state (e.g. an operator applied to a
     # bare state), so return it unwrapped.
     return isempty(outputnames(result)) ? state(result) : result
@@ -224,13 +226,9 @@ end
 # TODO: Define versions that accept output and input names,
 # i.e. `transpose(a, output, input)` and `adjoint(a, output, input)` (?).
 function Base.transpose(a::AbstractNamedTensor)
-    out = outputnames(a)
-    inp = inputnames(a)
-    a_map = merge(Dict(out .=> inp), Dict(inp .=> out))
-    a′ = mapdimnames(state(a)) do i
-        return get(a_map, i, i)
-    end
-    return operator(a′, out, inp)
+    # Swap each paired output with its input; an input's partner wins if a name is both.
+    a′ = rename(n -> outputname(a, n, inputname(a, n, n)), state(a))
+    return operator(a′, outputnames(a), inputnames(a))
 end
 function Base.adjoint(a::AbstractNamedTensor)
     return transpose(conj(a))
@@ -267,10 +265,10 @@ end
 function product(a::AbstractNamedTensor, b::AbstractNamedTensor)
     check_product(a, b)
     a′, b′ = a, b
-    for s in intersect(inputnames(a), inputnames(b))
+    for s in smallintersect(inputnames(a), inputnames(b))
         bond = uniquename(s)
-        a′ = replacedimnames(a′, s => bond)                      # a's input site → bond
-        b′ = replacedimnames(b′, outputname(b, s, s) => bond)   # b's matching output → bond
+        a′ = rename(a′, s => bond)                      # a's input site → bond
+        b′ = rename(b′, outputname(b, s, s) => bond)   # b's matching output → bond
     end
     return operator_product(a′, b′)
 end
@@ -306,34 +304,33 @@ state(a::AbstractNamedTensor) = a
 state(a::NamedTensorOperator) = a.parent
 Base.parent(a::NamedTensorOperator) = state(a)
 unnamed(a::NamedTensorOperator) = unnamed(state(a))
-dimnames(a::NamedTensorOperator) = dimnames(state(a))
+names(a::NamedTensorOperator) = names(state(a))
 
 parenttype(type::Type{<:NamedTensorOperator}) = fieldtype(type, :parent)
 statetype(type::Type{<:NamedTensorOperator}) = parenttype(type)
 
-function nameddimsof(a::NamedTensorOperator, b::AbstractArray)
-    return NamedTensorOperator(nameddimsof(state(a), b), a.outputnames, a.inputnames)
+function namedtensorof(a::NamedTensorOperator, b::AbstractArray)
+    return NamedTensorOperator(namedtensorof(state(a), b), a.outputnames, a.inputnames)
 end
 
 outputnames(a::NamedTensorOperator) = a.outputnames
 inputnames(a::NamedTensorOperator) = a.inputnames
 
 # Relabeling an operator's dimension names updates both its state and its pairing (the
-# generic `AbstractNamedTensor` methods reconstruct via `nameddims` and would drop the
-# pairing). `mapdimnames(f, op)` routes through the function form via the generic
-# `mapdimnames(f, ::AbstractNamedTensor) = replacedimnames(f, ...)`.
-function replacedimnames(op::NamedTensorOperator, replacements::Pair...)
+# generic `AbstractNamedTensor` methods reconstruct via `NamedTensor` and would drop the
+# pairing).
+function rename(op::NamedTensorOperator, replacements::Pair...)
     isempty(replacements) && return op
     ps = map(p -> name(first(p)) => name(last(p)), replacements)
     return operator(
-        replacedimnames(state(op), ps...),
+        rename(state(op), ps...),
         replace(outputnames(op), ps...),
         replace(inputnames(op), ps...)
     )
 end
-function replacedimnames(f, op::NamedTensorOperator)
+function rename(f, op::NamedTensorOperator)
     return operator(
-        replacedimnames(f, state(op)), map(f, outputnames(op)), map(f, inputnames(op))
+        rename(f, state(op)), map(f, outputnames(op)), map(f, inputnames(op))
     )
 end
 
@@ -383,7 +380,7 @@ function operator end
 # TODO: Unify these two functions.
 function operator(a::AbstractArray, output, input)
     output, input = name.(output), name.(input)
-    na = nameddims(a, (output..., input...))
+    na = NamedTensor(a, (output..., input...))
     return operator(na, output, input)
 end
 function operator(a::AbstractNamedTensor, output, input)
@@ -415,7 +412,7 @@ end
 # dangling from the operator point of view). The result is always an
 # `NamedTensorOperator`, even when its output and input both come out empty, so
 # the product type does not depend on the runtime names being contracted.
-operator_pairs(a::NamedTensorOperator) = a.inputnames .=> a.outputnames
+operator_pairs(a::NamedTensorOperator) = zip(a.inputnames, a.outputnames)
 operator_pairs(a::AbstractNamedTensor) = ()
 
 # Compose the output/input of `a * b`. The `input => output` pairs of both
@@ -424,20 +421,27 @@ operator_pairs(a::AbstractNamedTensor) = ()
 # name reaches its surviving output partner by following the pairing through
 # any contracted (shared) names. A name whose chain dead-ends on a contracted
 # index is left dangling, so the result is well defined for any contraction.
+# This runs on every operator product, and an operator pairs only a few names, so names
+# are matched by linear scans rather than hashed into sets and dictionaries.
 function product_output_input(a::AbstractNamedTensor, b::AbstractNamedTensor)
-    shared = intersect(dimnames(a), dimnames(b))
-    pairs = collect(Iterators.flatten((operator_pairs(a), operator_pairs(b))))
-    forward = Dict(pairs)
-    input = eltype(keys(forward))[]
-    output = eltype(values(forward))[]
-    for (inp, out) in pairs
-        inp in shared && continue
-        while out in shared && haskey(forward, out)
-            out = forward[out]
+    isshared(n) = n in names(a) && n in names(b)
+    # The surviving end of the wire leaving at `n`, or `nothing` if it dead-ends on a
+    # contracted name. A contracted name continues as the output it is paired with,
+    # preferring `b`'s pairing when both operands pair it.
+    function wire_end(n)
+        while isshared(n)
+            n = @something outputname(b, n, outputname(a, n, nothing)) return nothing
         end
-        out in shared && continue
-        push!(input, inp)
+        return n
+    end
+    DimName = promote_type(nametype(a), nametype(b))
+    output, input = DimName[], DimName[]
+    for op in (a, b), (inp, out) in operator_pairs(op)
+        isshared(inp) && continue
+        out = wire_end(out)
+        isnothing(out) && continue
         push!(output, out)
+        push!(input, inp)
     end
     return output, input
 end
@@ -517,90 +521,9 @@ for f in MATRIX_FUNCTIONS
     end
 end
 
-# Operator entries for the gram factorizations defined in `tensoralgebra.jl`.
+# Operator entries for the Hermitian factorizations defined in `tensoralgebra.jl`.
 # Placed here because `NamedTensorOperator` is defined in this file, which comes
 # after `tensoralgebra.jl` in the include order.
-#
-# Per-method docstrings are factored out into `const` strings and attached
-# inside the `@eval` loop via `@doc`. This keeps the loop body uniform when
-# methods need distinct user-facing docs (including jldoctest examples) that
-# don't share enough structure to warrant `$($f)`-interpolation.
-
-const _gram_eigh_full_operator_docstring = """
-    TensorAlgebra.MatrixAlgebra.gram_eigh_full(a::NamedTensorOperator; kwargs...) -> x
-
-Gram factorization of a Hermitian positive semi-definite named operator
-`a`, returning `x` such that `x * x_cod ≈ state(a)`, where `x_cod` is
-`conj(x)` with its input dimension names replaced by the corresponding
-output names of `a`. `x` carries `a`'s input dimension names and a
-fresh trailing rank name. The output and input partition is taken from
-`outputnames(a)` and `inputnames(a)`.
-
-`kwargs` are forwarded to `TensorAlgebra.MatrixAlgebra.gram_eigh_full` on the
-underlying named array (e.g. `atol`, `rtol`).
-
-# Examples
-
-```jldoctest
-julia> using ITensorBase: namedoneto, operator, replacedimnames, state
-
-julia> using TensorAlgebra.MatrixAlgebra: gram_eigh_full
-
-julia> i, j, k, l, aux = namedoneto.((2, 2, 2, 2, 8), ("i", "j", "k", "l", "aux"));
-
-julia> b = randn(aux, i, k);
-
-julia> a = operator(conj(b) * replacedimnames(b, "i" => "j", "k" => "l"), ("i", "k"), ("j", "l"));
-
-julia> x = gram_eigh_full(a);
-
-julia> replacedimnames(x, "j" => "i", "l" => "k") * conj(x) ≈ state(a)
-true
-```
-"""
-
-const _gram_eigh_full_with_pinv_operator_docstring = """
-    TensorAlgebra.MatrixAlgebra.gram_eigh_full_with_pinv(a::NamedTensorOperator; kwargs...) -> x, y
-
-Like `TensorAlgebra.MatrixAlgebra.gram_eigh_full`, but additionally returns a
-named array `y` that is a left inverse of `x`: `y * x ≈ I` on the
-rank subspace (equal to the identity when `a` is full rank). The
-output and input partition is taken from `outputnames(a)` and
-`inputnames(a)`.
-
-# Examples
-
-```jldoctest
-julia> using LinearAlgebra: I
-
-julia> using ITensorBase: unname, dimnames, namedoneto, operator, replacedimnames
-
-julia> using TensorAlgebra.MatrixAlgebra: gram_eigh_full_with_pinv
-
-julia> i, j, k, l, aux = namedoneto.((2, 2, 2, 2, 8), ("i", "j", "k", "l", "aux"));
-
-julia> b = randn(aux, i, k);
-
-julia> a = operator(conj(b) * replacedimnames(b, "i" => "j", "k" => "l"), ("i", "k"), ("j", "l"));
-
-julia> x, y = gram_eigh_full_with_pinv(a);
-
-julia> rname = only(setdiff(dimnames(x), ("j", "l")));
-
-julia> reshape(unname(y, (rname, "j", "l")), :, 4) *
-       reshape(unname(x, ("j", "l", rname)), 4, :) ≈ I
-true
-```
-"""
-
-for f in (:gram_eigh_full, :gram_eigh_full_with_pinv)
-    doc_sym = Symbol("_", f, "_operator_docstring")
-    @eval begin
-        @doc $doc_sym function MA.$f(a::NamedTensorOperator; kwargs...)
-            return MA.$f(state(a), outputnames(a), inputnames(a); kwargs...)
-        end
-    end
-end
 
 function MAK.project_hermitian(a::NamedTensorOperator; kwargs...)
     h = MAK.project_hermitian(state(a), outputnames(a), inputnames(a); kwargs...)
@@ -631,9 +554,9 @@ the input names, leaving the input unchanged.
 # Examples
 
 ```jldoctest
-julia> using ITensorBase: apply, namedoneto, operator
+julia> using ITensorBase: NamedOneTo, apply, operator
 
-julia> i, j, k, l = namedoneto.((2, 3, 2, 3), ("i", "j", "k", "l"));
+julia> i, j, k, l = NamedOneTo.((2, 3, 2, 3), ("i", "j", "k", "l"));
 
 julia> op = operator(randn(i, j, k, l), ("i", "j"), ("k", "l"));
 
@@ -656,13 +579,7 @@ end
 Trace of a named operator: contracts each output index with its paired input index and
 sums the diagonal, over the operator's intrinsic output/input split.
 """
-function LA.tr(op::NamedTensorOperator)
-    a = state(op)
-    byname = Dict(name(i) => i for i in inds(a))
-    output = map(n -> byname[n], Tuple(outputnames(op)))
-    input = map(n -> byname[n], Tuple(inputnames(op)))
-    return LA.tr(a, output, input)
-end
+LA.tr(op::NamedTensorOperator) = LA.tr(state(op), outputnames(op), inputnames(op))
 
 # === similar_operator ===
 #
@@ -698,8 +615,8 @@ See also [`operator`](@ref), [`uniquename`](@ref).
 function similar_operator(
         prototype, ::Type{T}, unnamed_input_axes, outputnames, inputnames
     ) where {T}
-    output_axes = named.(unnamed_input_axes, outputnames)
-    input_axes = named.(unnamed_input_axes, inputnames)
+    output_axes = NamedUnitRange.(unnamed_input_axes, outputnames)
+    input_axes = NamedUnitRange.(unnamed_input_axes, inputnames)
     raw = TA.similar_map(prototype, T, output_axes, input_axes)
     return operator(raw, outputnames, inputnames)
 end

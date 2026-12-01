@@ -1,8 +1,10 @@
-using GradedArrays: U1, sectors
-using ITensorBase: ITensorBase, Index, aligndims, inds, prime, space, unnamed
+using GradedArrays: U1, fU1, sectors
+using ITensorBase:
+    ITensorBase, ITensor, Index, align, inds, name, prime, space, unnamed, uuid
 using StableRNGs: StableRNG
-using TensorAlgebra: TensorAlgebra, isdual, project, project_aux, tryproject,
-    tryproject_aux, unchecked_project, unchecked_project_aux
+using TensorAlgebra: TensorAlgebra, dual, isdual, matricize, project, project_aux,
+    tryproject, tryproject_aux, twist!, unchecked_project, unchecked_project_aux,
+    unmatricize
 using TensorKitSectors: FermionNumber
 using Test: @test, @test_throws, @testset
 
@@ -40,16 +42,14 @@ using Test: @test, @test_throws, @testset
     @test length(inds(randn(rng, U1(1), (i, j)))) == 3
     @test length(inds(randn(rng, U1(1), (i,), (j,)))) == 3
 
-    # A bare `TensorKitSectors.Sector` (fermionic) works as the flux.
-    s = [
-        Index([FermionNumber(0) => 2, FermionNumber(1) => 2]; tags = "s" => "$n") for
-            n in 1:4
-    ]
+    # The flux may be a bare `TensorKitSectors.Sector` even where the axes are graded by the
+    # GradedArrays sector, and the aux leg comes back carrying the GradedArrays one.
+    s = [Index([fU1(0) => 2, fU1(1) => 2]; tags = "s" => "$n") for n in 1:4]
     t = randn(rng, elt, FermionNumber(2), (s[1], s[2], s[3], s[4]))
     @test length(inds(t)) == 5
     auxt = only(setdiff(collect(inds(t)), s))
     @test isdual(auxt) && length(auxt) == 1 &&
-        only(sectors(space(auxt))) == FermionNumber(2)
+        only(sectors(space(auxt))) == fU1(2)
 
     # `zeros`/`ones`/`fill` mirror `randn` (`fill` takes the value first). Each carries the
     # flux on an aux leg the same way.
@@ -78,7 +78,7 @@ end
 
 # Broadcasting over graded (GradedArrays.jl) indices routes the named expression through the
 # `GradedArray` / matricized `FusedGradedMatrix` backend. Linear combinations add block-wise; a sum
-# flattens all-codomain, so a within-split reorder is compared at a common split via `aligndims`.
+# flattens all-codomain, so a within-split reorder is compared at a common split via `align`.
 @testset "GradedArraysExt broadcasting (eltype = $elt)" for elt in (Float64, ComplexF64)
     rng = StableRNG(1234)
     i = Index([U1(0) => 2, U1(1) => 3]; tags = "i")
@@ -97,11 +97,35 @@ end
     n = randn(rng, elt, (i,), (j,))
     @test unnamed(m .+ n) ≈ unnamed(m) + unnamed(n)
 
-    # Within-split reorder still adds correctly (the sum is all-codomain, compared via `aligndims`).
+    # Within-split reorder still adds correctly (the sum is all-codomain, compared via `align`).
     mr1 = randn(rng, elt, (i, j), (k,))
     mr2 = randn(rng, elt, (j, i), (k,))
-    @test unnamed(aligndims(mr1 .+ mr2, (i, j), (k,))) ≈
-        unnamed(mr1) + unnamed(aligndims(mr2, (i, j), (k,)))
+    @test unnamed(align(mr1 .+ mr2, (i, j), (k,))) ≈
+        unnamed(mr1) + unnamed(align(mr2, (i, j), (k,)))
+end
+
+# `matricize` fuses a tensor's codomain/domain split into an unnamed matrix and `unmatricize`
+# splits one back out over named indices. The domain index is stored dualized while it is given
+# to `unmatricize` codomain-facing, so a graded backend is where that convention is visible.
+@testset "GradedArraysExt matricize/unmatricize (eltype = $elt)" for elt in
+    (
+        Float64,
+        ComplexF64,
+    )
+    rng = StableRNG(1234)
+    i = Index([U1(0) => 2, U1(1) => 3]; tags = "i")
+    j = Index([U1(0) => 1, U1(1) => 2]; tags = "j")
+    k = Index([U1(-1) => 1, U1(0) => 2]; tags = "k")
+
+    a = randn(rng, elt, (i, j), (k,))
+    @test isdual(inds(a)[3])
+    m = matricize(a, (i, j), (k,))
+    @test m isa AbstractMatrix{elt}
+    @test size(m) == (length(i) * length(j), length(k))
+    rt = unmatricize(m, (i, j), (k,))
+    @test ITensorBase.names(rt) == ITensorBase.names(a)
+    @test isdual(inds(rt)[3])
+    @test unnamed(rt) ≈ unnamed(a)
 end
 
 # `project_aux` and its siblings derive a named auxiliary leg carrying the operator's flux, so a
@@ -135,4 +159,74 @@ end
             @test only(sectors(space(aux))) == U1(1)   # carries the operator's flux
         end
     end
+end
+
+# A dimension given as an index asserts its whole space, not just its length: over graded
+# indices that means the sectors and the duality, both of which a length-only check would miss.
+@testset "GradedArraysExt constructor space check" begin
+    rng = StableRNG(1234)
+    i = Index([U1(0) => 1, U1(1) => 2]; tags = "i")
+    j = Index([U1(0) => 2, U1(1) => 1]; tags = "j")
+    a = unnamed(randn(rng, (i, j)))
+    @test ITensor(a, (i, j)) isa ITensor
+    # Same length, opposite duality.
+    @test length(dual(j)) == length(j)
+    @test_throws ArgumentError ITensor(a, (i, dual(j)))
+    # Same length, different sectors.
+    k = Index([U1(0) => 1, U1(2) => 2]; tags = "k")
+    @test length(k) == length(i)
+    @test_throws ArgumentError ITensor(a, (k, j))
+    # The codomain/domain form takes the domain index codomain-facing while the storage holds
+    # it dualized, so the domain index is checked against the dual of the stored axis.
+    m = unnamed(randn(rng, (i,), (j,)))
+    @test ITensor(m, (i,), (j,)) isa ITensor
+    @test_throws ArgumentError ITensor(m, (i,), (dual(j),))
+    # A graded array carries its own codomain/domain split, so a claimed split that disagrees
+    # with it is rejected even when every space matches: `m` is a map of one dimension to one.
+    @test_throws ArgumentError ITensor(m, (i, dual(j)), ())
+    # Naming the dimensions flat claims no split, so it stays available.
+    @test ITensor(m, (i, dual(j))) isa ITensor
+end
+
+# An `Index` prints the space it was written with, so a graded one shows its
+# `sector => multiplicity` pairs rather than the `gradedrange(...)` call that built the range,
+# and a dual one prints as `dual` of the index rather than of the pairs.
+@testset "GradedArraysExt Index show" begin
+    i = Index([U1(0) => 1, U1(1) => 2])
+    @test sprint(show, "text/plain", i) ==
+        "Index([U1(0) => 1, U1(1) => 2]|id=$(first(string(uuid(i)), 8)))"
+    @test sprint(show, "text/plain", dual(i)) ==
+        "dual(Index([U1(0) => 1, U1(1) => 2]|id=$(first(string(uuid(i)), 8))))"
+end
+
+# `twist!` on a named tensor names the dimensions to twist, so it has to map those names to the
+# parent's positions. Two legs are not enough to see that mapping: a flux-zero two-leg tensor has
+# its only odd block odd in both legs, so twisting either one flips the same entries. These three
+# legs carry blocks that are odd in a different pair of legs each, so twisting `i`, `j` or `k`
+# gives three different results and a lookup that went by position would show up.
+@testset "GradedArraysExt twist!" begin
+    rng = StableRNG(1234)
+    i = Index([fU1(0) => 1, fU1(1) => 1]; tags = "i")
+    j = Index([fU1(0) => 1, fU1(1) => 1]; tags = "j")
+    k = Index([fU1(1) => 1, fU1(2) => 1]; tags = "k")
+    a = randn(rng, (i, j), (k,))
+
+    # The sharpest check: naming a dimension agrees with twisting the parent at its position.
+    b = copy(a)
+    twist!(unnamed(b), (2,))
+    @test twist!(copy(a), (inds(a)[2],)) == b
+
+    @test twist!(copy(a), (i,)) != twist!(copy(a), (j,))
+    @test twist!(copy(a), (j,)) != twist!(copy(a), (k,))
+    @test twist!(copy(a), (i,)) != twist!(copy(a), (k,))
+    # A name and the index carrying it select the same dimension.
+    @test twist!(copy(a), (j,)) == twist!(copy(a), (name(j),))
+    # Twisting dimensions together is the same as twisting them one at a time.
+    @test twist!(copy(a), (i, k)) == twist!(twist!(copy(a), (i,)), (k,))
+    # Twisting the same dimension twice squares a sign, so it restores the original.
+    @test twist!(twist!(copy(a), (j,)), (j,)) == a
+    # It mutates and returns the tensor it was given.
+    c = copy(a)
+    @test twist!(c, (j,)) === c
+    @test twist!(copy(a), ()) == a
 end

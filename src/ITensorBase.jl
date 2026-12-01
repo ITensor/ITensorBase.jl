@@ -1,19 +1,17 @@
 module ITensorBase
 
 export AbstractNamedTensor, NamedTensor, AbstractITensor, ITensor, Index,
-    NamedUnitRange, aligndims, aligneddims, apply, commonind, commoninds,
-    dimnames, dimnametype, hascommoninds, id, inds, inputaxes, inputinds, inputnames,
-    mapinds,
-    named, nameddims, noncommonind, noncommoninds, noprime, operator, outputaxes,
-    outputinds,
-    outputnames, prime, replaceinds, sim,
+    NamedUnitRange, align, aligned, apply, commonind, commoninds,
+    hascommoninds, id, inds, inputaxes, inputinds, inputnames,
+    nametype, noncommonind, noncommoninds, noprime, operator,
+    outputaxes, outputinds, outputnames, prime, rename, sim,
     similar_operator, state,
     trycommonind, trynoncommonind, tryuniqueind, uniqueind, uniqueinds, unioninds,
     uniquename
 if VERSION >= v"1.11.0-DEV.469"
     eval(
         Meta.parse(
-            "public @names, IndexName, name, nametype, replacedimnames, setname, space, unnamed, unnamedtype, decoration, emptytags, gettag, gettags, hastag, plev, settags, tags, unsettags"
+            "public @names, IndexName, mulopadd!, name, names, setname, space, unnamed, unnamedtype, decoration, emptytags, gettag, gettags, hastag, plev, settags, tags, unsettags"
         )
     )
 end
@@ -37,15 +35,6 @@ include("namedtensoroperator.jl")
 include("sorteddict.jl")
 include("index.jl")
 include("quirks.jl")
-
-# Lazy and symbolic ITensor expressions.
-include("lazyitensors/baseextensions.jl")
-include("lazyitensors/itensorbaseextensions.jl")
-include("lazyitensors/applied.jl")
-include("lazyitensors/lazyinterface.jl")
-include("lazyitensors/lazybroadcast.jl")
-include("lazyitensors/lazyitensor.jl")
-include("lazyitensors/symbolicitensor.jl")
-include("lazyitensors/evaluation_order.jl")
+include("precompile.jl")
 
 end
