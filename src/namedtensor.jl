@@ -203,8 +203,8 @@ names(a::NamedTensor) = a.names
 unnamed(a::NamedTensor) = a.unnamed
 Base.parent(a::NamedTensor) = unnamed(a)
 
-# The parent array is erased at the field level, so its concrete type is not part
-# of `NamedTensor`'s signature. An instance still carries the parent, so the instance
-# methods recover the concrete type while the type methods report `AbstractArray`.
+# The parent is erased at the field level, and need not be an `AbstractArray` (a `TensorMap` can
+# be wrapped), so its type is not part of `NamedTensor`'s signature. An instance still carries the
+# parent, so the instance method recovers the concrete type while the type method reports `Any`.
 unnamedtype(a::NamedTensor) = typeof(unnamed(a))
-unnamedtype(::Type{<:NamedTensor}) = AbstractArray
+unnamedtype(::Type{<:NamedTensor}) = Any
