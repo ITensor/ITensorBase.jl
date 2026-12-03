@@ -208,5 +208,4 @@ Base.parent(a::NamedTensor) = unnamed(a)
 # methods recover the concrete type while the type methods report `AbstractArray`.
 unnamedtype(a::NamedTensor) = typeof(unnamed(a))
 unnamedtype(::Type{<:NamedTensor}) = AbstractArray
-parenttype(a::NamedTensor) = typeof(parent(a))
-parenttype(::Type{<:NamedTensor}) = AbstractArray
+TensorAlgebra.parenttype(::Type{<:NamedTensor}) = AbstractArray

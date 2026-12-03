@@ -1,6 +1,6 @@
 name = "ITensorBase"
 uuid = "4795dd04-0d67-49bb-8f44-b89c448a1dc7"
-version = "0.16.8"
+version = "0.16.9"
 authors = ["ITensor developers <support@itensor.org> and contributors"]
 
 [workspace]
@@ -25,6 +25,10 @@ Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
 TensorKit = "07d1fe3e-3e46-537d-9eac-e9e13d0d4cec"
 TensorKitSectors = "13a9c161-d5da-41f0-bcbd-e1a08ae0647f"
 
+[sources.TensorAlgebra]
+rev = "mf/conjarray-nonbreaking"
+url = "https://github.com/ITensor/TensorAlgebra.jl"
+
 [extensions]
 ITensorBaseAdaptExt = "Adapt"
 ITensorBaseGradedArraysExt = ["GradedArrays", "TensorKitSectors"]
@@ -42,7 +46,7 @@ Mooncake = "0.4.202, 0.5"
 PrecompileTools = "1.2"
 Random = "1.10"
 SimpleTraits = "0.9.4"
-TensorAlgebra = "0.23.15"
+TensorAlgebra = "0.23.16"
 TensorKit = "0.17"
 TensorKitSectors = "0.3.9"
 UUIDs = "1.10"

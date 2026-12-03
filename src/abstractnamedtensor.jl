@@ -1,6 +1,6 @@
 using LinearAlgebra: LinearAlgebra
 using Random: Random
-using TensorAlgebra: TensorAlgebra, permuteddims, zero!
+using TensorAlgebra: TensorAlgebra, parenttype, permuteddims, zero!
 
 # Some of the interface is inspired by:
 # https://github.com/NamedTensor/ITensors.jl
@@ -1028,10 +1028,6 @@ const NamedViewIndex =
     Union{NamedInteger, NamedUnitRange, AbstractNamedArray}
 
 using ArrayLayouts: ArrayLayouts, MemoryLayout
-
-# Parent array type. Methods are defined per concrete type (`NamedTensor`,
-# `NamedTensorOperator`); declared here since `MemoryLayout` below dispatches on it.
-function parenttype end
 
 abstract type AbstractNamedTensorLayout <: MemoryLayout end
 struct NamedTensorLayout{ParentLayout} <: AbstractNamedTensorLayout end
