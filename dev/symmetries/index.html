@@ -6,45 +6,45 @@ i = Index([U1(0) =&gt; 1, U1(1) =&gt; 2])
 j = Index([U1(0) =&gt; 2, U1(1) =&gt; 1])
 k = Index([U1(0) =&gt; 1, U1(1) =&gt; 1])
 
-a = randn(i, dual(j))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index(length=3|id=f0a60686)×dual(Index(length=3|id=cfbd6180)) ITensor:
+a = randn(i, dual(j))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index(length=3|id=5ca532cb)×dual(Index(length=3|id=aa6e6f09)) ITensor:
 3×3 GradedArray (codomain 2, domain 0):
   Codomain Dim 1: gradedrange([U1(0) =&gt; 1, U1(1) =&gt; 2])
   Codomain Dim 2: dual(gradedrange([U1(0) =&gt; 2, U1(1) =&gt; 1]))
 3×1 GradedArrays.FusedGradedMatrix{Float64, GradedArrays.U1, Vector{Float64}, …} with 1 stored block at sectors [U1(0)]:
   Codomain Dim 1: fusedgradedrange([U1(0) =&gt; 4, U1(1) =&gt; 4, U1(-1) =&gt; 1])
   Domain Dim 1:   fusedgradedrange([U1(0) =&gt; 1])
- -0.3883802280044399
-  0.1673908072189705
- -1.1679297206951957
-  0.9387712548449322
- ───────────────────
-   ⋅                
-   ⋅                
-   ⋅                
-   ⋅                
- ───────────────────
-   ⋅                </code></pre><p>A <code>GradedArray</code> only stores the symmetry-allowed blocks.</p><p>These tensors support contraction, multiplication by a scalar, and addition.</p><pre><code class="language-julia hljs">b = randn(j, dual(k))
-a * b</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index(length=3|id=f0a60686)×dual(Index(length=2|id=8bab474b)) ITensor:
+ -0.24187050504535246
+ -1.3517618836822383 
+  0.5202909591054979 
+  0.7850700836029341 
+ ────────────────────
+   ⋅                 
+   ⋅                 
+   ⋅                 
+   ⋅                 
+ ────────────────────
+   ⋅                 </code></pre><p>A <code>GradedArray</code> only stores the symmetry-allowed blocks.</p><p>These tensors support contraction, multiplication by a scalar, and addition.</p><pre><code class="language-julia hljs">b = randn(j, dual(k))
+a * b</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index(length=3|id=5ca532cb)×dual(Index(length=2|id=78189655)) ITensor:
 3×2 GradedArray (codomain 1, domain 1):
   Codomain Dim 1: gradedrange([U1(0) =&gt; 1, U1(1) =&gt; 2])
   Domain Dim 1:   gradedrange([U1(0) =&gt; 1, U1(1) =&gt; 1])
 2×2 GradedArrays.FusedGradedMatrix{Float64, GradedArrays.U1, Vector{Float64}, …} with 2 stored blocks at sectors [U1(0), U1(1)]:
   Codomain Dim 1: fusedgradedrange([U1(0) =&gt; 1, U1(1) =&gt; 2])
   Domain Dim 1:   fusedgradedrange([U1(0) =&gt; 1, U1(1) =&gt; 1])
- 0.040570498295707136  │    ⋅                 
- ──────────────────────┼──────────────────────
-  ⋅                    │  -0.19446399708827072
-  ⋅                    │   0.15630838682660822</code></pre><pre><code class="language-julia hljs">2 * a</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index(length=3|id=f0a60686)×dual(Index(length=3|id=cfbd6180)) ITensor:
+ -1.116473946894811  │    ⋅                
+ ────────────────────┼─────────────────────
+   ⋅                 │  -0.5317810146528755
+   ⋅                 │  -0.8024074958937231</code></pre><pre><code class="language-julia hljs">2 * a</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index(length=3|id=5ca532cb)×dual(Index(length=3|id=aa6e6f09)) ITensor:
 3×3 GradedArray (codomain 2, domain 0):
   Codomain Dim 1: gradedrange([U1(0) =&gt; 1, U1(1) =&gt; 2])
   Codomain Dim 2: dual(gradedrange([U1(0) =&gt; 2, U1(1) =&gt; 1]))
 3×1 GradedArrays.FusedGradedMatrix{Float64, GradedArrays.U1, Vector{Float64}, …} with 1 stored block at sectors [U1(0)]:
   Codomain Dim 1: fusedgradedrange([U1(0) =&gt; 4, U1(1) =&gt; 4, U1(-1) =&gt; 1])
   Domain Dim 1:   fusedgradedrange([U1(0) =&gt; 1])
- -0.7767604560088798
-  0.334781614437941 
- -2.3358594413903915
-  1.8775425096898644
+ -0.4837410100907049
+ -2.7035237673644765
+  1.0405819182109959
+  1.5701401672058681
  ───────────────────
    ⋅                
    ⋅                
@@ -52,17 +52,17 @@ a * b</code></pre><pre class="documenter-example-output"><code class="nohighligh
    ⋅                
  ───────────────────
    ⋅                </code></pre><pre><code class="language-julia hljs">c = randn(i, dual(j))
-a + c</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index(length=3|id=f0a60686)×dual(Index(length=3|id=cfbd6180)) ITensor:
+a + c</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index(length=3|id=5ca532cb)×dual(Index(length=3|id=aa6e6f09)) ITensor:
 3×3 GradedArray (codomain 2, domain 0):
   Codomain Dim 1: gradedrange([U1(0) =&gt; 1, U1(1) =&gt; 2])
   Codomain Dim 2: dual(gradedrange([U1(0) =&gt; 2, U1(1) =&gt; 1]))
 3×1 GradedArrays.FusedGradedMatrix{Float64, GradedArrays.U1, Vector{Float64}, …} with 1 stored block at sectors [U1(0)]:
   Codomain Dim 1: fusedgradedrange([U1(0) =&gt; 4, U1(1) =&gt; 4, U1(-1) =&gt; 1])
   Domain Dim 1:   fusedgradedrange([U1(0) =&gt; 1])
- -0.6732048780165529
-  0.5276050523916128
- -2.0762581561582336
-  2.413791707906204 
+ -1.1042587290624026
+ -2.3968647634639426
+  2.134206643202395 
+  1.3617223339762028
  ───────────────────
    ⋅                
    ⋅                
@@ -71,4 +71,4 @@ a + c</code></pre><pre class="documenter-example-output"><code class="nohighligh
  ───────────────────
    ⋅                </code></pre><h2 id="Duality"><a class="docs-heading-anchor" href="#Duality">Duality</a><a id="Duality-1"></a><a class="docs-heading-anchor-permalink" href="#Duality" title="Permalink"></a></h2><p><code>dual</code> flips the duality of an index, and <code>isdual</code> returns whether an index is dual. Indices can only contract with ones that have opposite duality, for example the <code>j</code> Index of <code>b</code> contracts with the <code>dual(j)</code> Index of <code>a</code>.</p><pre><code class="language-julia hljs">isdual.(inds(a))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">2-element BitVector:
  0
- 1</code></pre><p>Note that indices of a <code>GradedArray</code> are partitioned into a codomain and a domain, and the <code>GradedArray</code> stores the block diagonal matrix corresponding to the bipartitioning of the indices. When printing, by convention domain indices are implicitly dual (the format and conventions are compatible with those from <a href="https://github.com/QuantumKitHub/TensorKit.jl">TensorKit.jl</a>). For more information see the documentation on <a href="https://itensor.github.io/GradedArrays.jl/dev/user_interface/graded_arrays/">graded arrays</a>.</p><h2 id="Available-symmetries"><a class="docs-heading-anchor" href="#Available-symmetries">Available symmetries</a><a id="Available-symmetries-1"></a><a class="docs-heading-anchor-permalink" href="#Available-symmetries" title="Permalink"></a></h2><p>Some standard symmetries are available such as <code>Z2</code>, <code>fU1</code> (fermionic <code>U(1)</code>), and <code>SU2</code>. See <a href="https://itensor.github.io/GradedArrays.jl/dev/user_interface/sectors/#Symmetry-sectors">symmetry sectors</a> for the complete list and more details.</p><p>You can use named sectors to conserve a product of symmetries.</p><pre><code class="language-julia hljs">Index([(; charge = U1(0), spin = U1(1)) =&gt; 1, (; charge = U1(1), spin = U1(0)) =&gt; 2])</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index([(charge = U1(0), spin = U1(1)) =&gt; 1, (charge = U1(1), spin = U1(0)) =&gt; 2]|id=3977f8be)</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../user_interface/">« User Interface</a><a class="docs-footer-nextpage" href="../dev_interface/">Developer Interface »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Tuesday 1 December 2026 20:08">Tuesday 1 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+ 1</code></pre><p>Note that indices of a <code>GradedArray</code> are partitioned into a codomain and a domain, and the <code>GradedArray</code> stores the block diagonal matrix corresponding to the bipartitioning of the indices. When printing, by convention domain indices are implicitly dual (the format and conventions are compatible with those from <a href="https://github.com/QuantumKitHub/TensorKit.jl">TensorKit.jl</a>). For more information see the documentation on <a href="https://itensor.github.io/GradedArrays.jl/dev/user_interface/graded_arrays/">graded arrays</a>.</p><h2 id="Available-symmetries"><a class="docs-heading-anchor" href="#Available-symmetries">Available symmetries</a><a id="Available-symmetries-1"></a><a class="docs-heading-anchor-permalink" href="#Available-symmetries" title="Permalink"></a></h2><p>Some standard symmetries are available such as <code>Z2</code>, <code>fU1</code> (fermionic <code>U(1)</code>), and <code>SU2</code>. See <a href="https://itensor.github.io/GradedArrays.jl/dev/user_interface/sectors/#Symmetry-sectors">symmetry sectors</a> for the complete list and more details.</p><p>You can use named sectors to conserve a product of symmetries.</p><pre><code class="language-julia hljs">Index([(; charge = U1(0), spin = U1(1)) =&gt; 1, (; charge = U1(1), spin = U1(0)) =&gt; 2])</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Index([(charge = U1(0), spin = U1(1)) =&gt; 1, (charge = U1(1), spin = U1(0)) =&gt; 2]|id=ba51905e)</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../user_interface/">« User Interface</a><a class="docs-footer-nextpage" href="../dev_interface/">Developer Interface »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 3 December 2026 22:24">Thursday 3 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
