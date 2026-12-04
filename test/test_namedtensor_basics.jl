@@ -54,7 +54,7 @@ end
         # The parent array's concrete type is erased from the type but is still
         # recoverable from an instance.
         @test unnamedtype(na) === typeof(a)
-        @test unnamedtype(typeof(na)) === AbstractArray
+        @test unnamedtype(typeof(na)) === Any
         @test nametype(typeof(na)) === String
         @test nametype(na) === String
 
