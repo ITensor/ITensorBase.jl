@@ -86,11 +86,11 @@ function checknotind(names::NamedUnitRange)
 end
 
 # `TensorAlgebra.ndims_codomain` defaults to `ndims`, so a plain `Array` reports all-codomain and
-# an arity assertion on its own would reject the ordinary dense case. `has_bipartition` is what
+# an arity assertion on its own would reject the ordinary dense case. `hasbipartition` is what
 # separates a bipartition the storage genuinely carries from that default, so the claimed one is
 # only checkable against storage that says it has one.
 function checkbipartition(unnamed, codomain_inds, domain_inds)
-    TensorAlgebra.has_bipartition(unnamed) || return nothing
+    TensorAlgebra.hasbipartition(unnamed) || return nothing
     ncodomain = TensorAlgebra.ndims_codomain(unnamed)
     ncodomain == length(codomain_inds) && return nothing
     throw(
@@ -203,10 +203,8 @@ names(a::NamedTensor) = a.names
 unnamed(a::NamedTensor) = a.unnamed
 Base.parent(a::NamedTensor) = unnamed(a)
 
-# The parent array is erased at the field level, so its concrete type is not part
-# of `NamedTensor`'s signature. An instance still carries the parent, so the instance
-# methods recover the concrete type while the type methods report `AbstractArray`.
+# The parent is erased at the field level, and need not be an `AbstractArray` (a `TensorMap` can
+# be wrapped), so its type is not part of `NamedTensor`'s signature. An instance still carries the
+# parent, so the instance method recovers the concrete type while the type method reports `Any`.
 unnamedtype(a::NamedTensor) = typeof(unnamed(a))
-unnamedtype(::Type{<:NamedTensor}) = AbstractArray
-parenttype(a::NamedTensor) = typeof(parent(a))
-parenttype(::Type{<:NamedTensor}) = AbstractArray
+unnamedtype(::Type{<:NamedTensor}) = Any

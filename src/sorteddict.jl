@@ -89,6 +89,12 @@ end
 function Base.isequal(d1::SortedDict, d2::SortedDict)
     return isequal(keys(d1), keys(d2)) && isequal(values(d1), values(d2))
 end
+# Loop over the pairs instead of hashing the two vectors, since the generic array hash has a
+# fixed overhead that dominates for the few tags an index name typically has.
 function Base.hash(d::SortedDict, h::UInt)
-    return hash(values(d), hash(keys(d), hash(:SortedDict, h)))
+    h = hash(:SortedDict, h)
+    for (k, v) in zip(keys(d), values(d))
+        h = hash(v, hash(k, h))
+    end
+    return h
 end
