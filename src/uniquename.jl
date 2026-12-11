@@ -29,10 +29,6 @@ true
 
 Seeding only affects the current task. A task started afterwards gets its own generator,
 seeded from entropy.
-
-Seeded names are not unique across runs: two runs with the same seed mint the same names.
-That is what makes a test or an example reproducible, but it also means indices from two
-such runs wrongly compare equal if their tensors are saved and later loaded together.
 """
 uniquename_rng() = get!(() -> Xoshiro(), task_local_storage(), UNIQUENAME_RNG_KEY)::Xoshiro
 
