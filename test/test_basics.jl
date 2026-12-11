@@ -2,7 +2,8 @@ using ITensorBase: ITensorBase, AbstractNamedTensor, ITensor, Index, IndexName, 
     commonind, commoninds, gettag, hascommoninds, hastag, id, inds, name, names, nametype,
     noncommonind, noncommoninds, noprime, operator, plev, prime, rename, setplev, settag,
     sim, tags, trycommonind, trynoncommonind, tryuniqueind, unioninds, uniqueind,
-    uniqueinds, uniquename, unname, unnamed, unsettag, uuid
+    uniqueinds, uniquename, uniquename_rng, unname, unnamed, unsettag, uuid
+using Random: Random
 using Test: @test, @test_broken, @test_throws, @testset
 using UUIDs: UUID
 
@@ -80,6 +81,29 @@ using UUIDs: UUID
         @test name(i′) != name(i)
         @test plev(i′) == plev(i)
         @test tags(i′) == tags(i)
+    end
+    @testset "uniquename_rng" begin
+        # Seeding the name RNG makes minted ids reproducible.
+        Random.seed!(uniquename_rng(), 1234)
+        n1 = uniquename(IndexName)
+        Random.seed!(uniquename_rng(), 1234)
+        n2 = uniquename(IndexName)
+        @test uuid(n1) == uuid(n2)
+        # Seeding the numerical RNG does not, which is the point of keeping them apart.
+        Random.seed!(1234)
+        m1 = uniquename(IndexName)
+        Random.seed!(1234)
+        m2 = uniquename(IndexName)
+        @test uuid(m1) != uuid(m2)
+        # Nor does minting a name consume from the numerical RNG.
+        Random.seed!(1234)
+        x = rand()
+        Random.seed!(1234)
+        Index(2)
+        @test rand() == x
+        # Each task gets its own generator, so names stay distinct across tasks.
+        @test fetch(Threads.@spawn uniquename_rng()) !== uniquename_rng()
+        Random.seed!(uniquename_rng())
     end
     @testset "Index basics" begin
         i = Index(2)

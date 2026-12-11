@@ -1,5 +1,5 @@
 using Accessors: @set
-using Random: AbstractRNG, RandomDevice
+using Random: AbstractRNG
 using TensorAlgebra: TensorAlgebra as TA
 using UUIDs: UUID, uuid4
 
@@ -32,7 +32,7 @@ struct IndexName <: AbstractName
     plev::Int
 end
 function IndexName(
-        rng::AbstractRNG = RandomDevice(); uuid::UUID = uuid4(rng),
+        rng::AbstractRNG = uniquename_rng(); uuid::UUID = uuid4(rng),
         tags = (), plev::Int = 0
     )
     return IndexName(uuid, to_tags(tags), plev)
