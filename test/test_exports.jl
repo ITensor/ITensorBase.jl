@@ -15,7 +15,7 @@ using Test: @test, @testset
     ]
     publics = [
         :IndexName, :mulopadd!, :name, :names, :setname, :space, :unnamed,
-        :unnamedtype,
+        :unnamedtype, :uniquename_rng,
         :decoration, :emptytags, :gettag, :gettags, :hastag, :plev, :settags, :tags,
         :unsettags,
         Symbol("@names"),
