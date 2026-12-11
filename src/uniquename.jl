@@ -1,4 +1,38 @@
-using Random: AbstractRNG, RandomDevice
+using Random: Random, AbstractRNG, Xoshiro
+
+const UNIQUENAME_RNG_KEY = :ITensorBase_uniquename_rng
+
+"""
+    uniquename_rng() -> Random.Xoshiro
+
+The task-local random number generator [`uniquename`](@ref) draws from by default.
+
+Seeded from OS entropy the first time each task uses it, so names minted in different
+sessions and different tasks stay distinct. It is deliberately separate from
+`Random.default_rng()`: `Random.seed!(1234)` fixes the numbers in tensors without also
+fixing the identifiers of their indices.
+
+Seed it to make minted names reproducible:
+
+```jldoctest
+julia> using Random: Random
+
+julia> Random.seed!(ITensorBase.uniquename_rng(), 1234);
+
+julia> a = uniquename(Symbol);
+
+julia> Random.seed!(ITensorBase.uniquename_rng(), 1234);
+
+julia> a == uniquename(Symbol)
+true
+```
+
+Seeding takes effect in the current task only; a task spawned afterwards gets a fresh
+entropy-seeded generator. Note that seeded names repeat across sessions by construction,
+so two separately seeded runs mint colliding identifiers — seed for tests and examples,
+not for names that are saved and later loaded together.
+"""
+uniquename_rng() = get!(() -> Xoshiro(), task_local_storage(), UNIQUENAME_RNG_KEY)::Xoshiro
 
 """
     uniquename([rng,] name)
@@ -9,9 +43,9 @@ that is distinct from any other, for example to label a freshly generated dimens
 matrix factorization. Decoration carried by the seed is kept: `uniquename` on an `IndexName`
 keeps its tags and prime level, minting only a fresh id. Pass the name `type` instead of an
 instance to mint a bare name (for `IndexName`, no tags and prime level zero), for a fresh
-dimension that should not inherit any seed's decoration. Randomness defaults to OS entropy
-(`Random.RandomDevice`) so that minting a name neither perturbs nor is perturbed by the
-numerical RNG. Pass an explicit `rng` for a reproducible name.
+dimension that should not inherit any seed's decoration. Randomness comes from
+[`uniquename_rng`](@ref), which is kept separate from the numerical RNG so that minting a
+name neither perturbs nor is perturbed by it. Pass an explicit `rng` for a reproducible name.
 
 # Examples
 
@@ -24,14 +58,10 @@ true
 """
 function uniquename end
 
-# The randomness defaults to `Random.RandomDevice()` (OS entropy) rather than
-# `Random.default_rng()`, so minting a name neither perturbs nor is perturbed by
-# the numerical RNG (`Random.seed!` does not make ids reproducible), mirroring
-# `UUIDs.uuid4`. An explicit `rng` can still be passed for reproducible tests.
-uniquename(type::Type; kwargs...) = uniquename(RandomDevice(), type; kwargs...)
+uniquename(type::Type; kwargs...) = uniquename(uniquename_rng(), type; kwargs...)
 uniquename(rng::AbstractRNG, type::Type) = rand(rng, type)
 
-uniquename(name; kwargs...) = uniquename(RandomDevice(), name; kwargs...)
+uniquename(name; kwargs...) = uniquename(uniquename_rng(), name; kwargs...)
 uniquename(rng::AbstractRNG, name; kwargs...) = uniquename(rng, typeof(name); kwargs...)
 
 function uniquename(rng::AbstractRNG, ::Type{T}) where {T <: AbstractString}
