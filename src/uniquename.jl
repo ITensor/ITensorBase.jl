@@ -7,10 +7,10 @@ const UNIQUENAME_RNG_KEY = :ITensorBase_uniquename_rng
 
 The task-local random number generator [`uniquename`](@ref) draws from by default.
 
-Seeded from OS entropy the first time each task uses it, so names minted in different
-sessions and different tasks stay distinct. It is deliberately separate from
-`Random.default_rng()`: `Random.seed!(1234)` fixes the numbers in tensors without also
-fixing the identifiers of their indices.
+Each task seeds it from OS entropy the first time it is used, so names minted in different
+tasks and different sessions stay distinct. It is kept separate from `Random.default_rng()`
+so that `Random.seed!(1234)` fixes the numbers in a tensor without also fixing the
+identifiers of its indices.
 
 Seed it to make minted names reproducible:
 
@@ -27,10 +27,12 @@ julia> a == uniquename(Symbol)
 true
 ```
 
-Seeding takes effect in the current task only; a task spawned afterwards gets a fresh
-entropy-seeded generator. Note that seeded names repeat across sessions by construction,
-so two separately seeded runs mint colliding identifiers — seed for tests and examples,
-not for names that are saved and later loaded together.
+Seeding only affects the current task. A task started afterwards gets its own generator,
+seeded from entropy.
+
+Seeded names are not unique across runs: two runs with the same seed mint the same names.
+That is what makes a test or an example reproducible, but it also means indices from two
+such runs wrongly compare equal if their tensors are saved and later loaded together.
 """
 uniquename_rng() = get!(() -> Xoshiro(), task_local_storage(), UNIQUENAME_RNG_KEY)::Xoshiro
 
