@@ -6,6 +6,16 @@ using Mooncake: Mooncake
 using Random: Random
 using Test: @test, @testset
 
+# `test_data` also runs inference and allocation checks through JET and AllocCheck, which can't
+# be test dependencies: JET needs a newer JuliaSyntax than the formatter in the docs environment
+# of this workspace. Mooncake's `test_hook` lets a test suite skip those checks.
+for f in (
+        Mooncake.TestUtils.test_opt, Mooncake.TestUtils.report_opt,
+        Mooncake.TestUtils.check_allocs,
+    )
+    @eval Mooncake.TestUtils.test_hook(_, ::typeof($f), args...; kws...) = nothing
+end
+
 # Mooncake can't differentiate through GPU array types such as `JLArray`, so these tests
 # only use CPU `Array`s.
 @testset "MooncakeExt" begin
@@ -65,6 +75,10 @@ using Test: @test, @testset
         Mooncake.TestUtils.test_rule(
             rng, ITensorBase._NamedTensor, randn(2, 3), [:j, :i]; mode, is_primitive
         )
+    end
+    @testset "tangent interface ($elt)" for elt in (Float64, ComplexF64)
+        i, j = Name.((:i, :j))
+        Mooncake.TestUtils.test_data(rng, randn(elt, (2, 3))[j, i])
     end
     @testset "$elt" for elt in (Float64, ComplexF64)
         atol = √eps(real(elt))
