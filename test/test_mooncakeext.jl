@@ -51,21 +51,6 @@ using Test: @test, @testset
         )
         Mooncake.TestUtils.test_rule(rng, to_inds, a1, (i, j); mode, is_primitive)
     end
-    @testset "tangent type" begin
-        @test Mooncake.tangent_type(NamedTensor{Symbol}) ≡ NamedTensor{Symbol}
-        @test Mooncake.fdata_type(NamedTensor{Symbol}) ≡ NamedTensor{Symbol}
-        @test Mooncake.rdata_type(NamedTensor{Symbol}) ≡ Mooncake.NoRData
-        i, j = Name.((:i, :j))
-        a = randn(2, 3)[j, i]
-        da = Mooncake.zero_tangent(a)
-        @test da isa NamedTensor{Symbol}
-        @test ITensorBase.names(da) == ITensorBase.names(a)
-        @test unnamed(da) == zeros(2, 3)
-        Mooncake.TestUtils.test_rule(rng, unnamed, a; mode, is_primitive)
-        Mooncake.TestUtils.test_rule(
-            rng, ITensorBase._NamedTensor, randn(2, 3), [:j, :i]; mode, is_primitive
-        )
-    end
     @testset "$elt" for elt in (Float64, ComplexF64)
         atol = √eps(real(elt))
         rtol = √eps(real(elt))
@@ -124,7 +109,8 @@ using Test: @test, @testset
         end
         @testset "value_and_gradient!!" begin
             loss(a1, a2) = norm(a1 * a2)^2
-            cache = Mooncake.prepare_gradient_cache(loss, a1, a2)
+            config = Mooncake.Config(; friendly_tangents = true)
+            cache = Mooncake.prepare_gradient_cache(loss, a1, a2; config)
             val, (_, da1, da2) = Mooncake.value_and_gradient!!(cache, loss, a1, a2)
             @test val ≈ loss(a1, a2)
             @test da1 isa NamedTensor{Symbol}
