@@ -1,6 +1,6 @@
 using ITensorBase: ITensorBase, Name, NamedTensor, NamedUnitRange, align, inds, name,
     nameperm, names_setdiff, to_inds, uniquename, unnamed
-using LinearAlgebra: mul!, norm
+using LinearAlgebra: dot, mul!, norm
 using MatrixAlgebraKit: qr_compact, svd_compact, svd_vals
 using Mooncake: Mooncake
 using Random: Random
@@ -84,12 +84,13 @@ using Test: @test, @testset
                 rng, mul!, dest, a1, a2, elt(2), elt(3); atol, rtol, mode, is_primitive
             )
         end
-        @testset "permute and add" begin
+        @testset "permute, add and inner product" begin
             Mooncake.TestUtils.test_rule(
                 rng, align, a1, (k, i, j); atol, rtol, mode, is_primitive
             )
             b = randn(elt, (4, 2, 3))[k, i, j]
             Mooncake.TestUtils.test_rule(rng, +, a1, b; atol, rtol, mode, is_primitive)
+            Mooncake.TestUtils.test_rule(rng, dot, a1, b; atol, rtol, mode, is_primitive)
         end
         # Gauge-invariant losses, so the finite differences are well defined. The default
         # tolerances are used since the finite differences go through a factorization.
@@ -104,6 +105,15 @@ using Test: @test, @testset
                 return norm(u * v * c)^2
             end
             Mooncake.TestUtils.test_rule(rng, svd_polar_loss, a1, c; mode, is_primitive)
+            function svd_reconstruction_loss(a, c)
+                u, s, vᴴ = svd_compact(
+                    a, (i, k); leftname = Returns(:u), rightname = Returns(:v)
+                )
+                return norm(u * s * vᴴ * c)^2
+            end
+            Mooncake.TestUtils.test_rule(
+                rng, svd_reconstruction_loss, a1, c; mode, is_primitive
+            )
             function qr_reconstruction_loss(a, c)
                 q, r = qr_compact(a, (i, k); name = Returns(:q))
                 return norm(q * r * c)^2
