@@ -2,8 +2,8 @@ module ITensorBaseMooncakeExt
 
 using ITensorBase: ITensorBase, NamedTensor, NamedUnitRange, _NamedTensor, inds, name,
     nameperm, names, names_setdiff, to_inds, uniquename, unnamed
-using Mooncake: Mooncake, @is_primitive, @zero_derivative, CoDual, DefaultCtx, MinimalCtx,
-    NoRData, NoTangent, primal, tangent
+using Mooncake: Mooncake, @is_primitive, @zero_derivative, CoDual, DefaultCtx, Dual,
+    MinimalCtx, NoRData, NoTangent, primal, tangent
 using Random: AbstractRNG
 
 Mooncake.tangent_type(::Type{<:NamedUnitRange}) = NoTangent
@@ -128,6 +128,31 @@ field_symbol(i::Int) = fieldname(NamedTensor, i)
 field_symbol(::Val{F}) where {F} = field_symbol(F)
 field_symbol(::Type{Val{F}}) where {F} = field_symbol(F)
 
+function frule_getfield(a_da::Dual{<:NamedTensor}, field)
+    a, da = primal(a_da), tangent(a_da)
+    f = field_symbol(field)
+    value = getfield(a, f)
+    return Dual(value, f === :unnamed ? unnamed(da) : Mooncake.zero_tangent(value))
+end
+function Mooncake.frule!!(
+        ::Dual{typeof(Mooncake.lgetfield)}, a_da::Dual{<:NamedTensor}, f::Dual
+    )
+    return frule_getfield(a_da, primal(f))
+end
+function Mooncake.frule!!(
+        ::Dual{typeof(Mooncake.lgetfield)}, a_da::Dual{<:NamedTensor}, f::Dual, ::Dual
+    )
+    return frule_getfield(a_da, primal(f))
+end
+function Mooncake.frule!!(::Dual{typeof(getfield)}, a_da::Dual{<:NamedTensor}, f::Dual)
+    return frule_getfield(a_da, primal(f))
+end
+function Mooncake.frule!!(
+        ::Dual{typeof(getfield)}, a_da::Dual{<:NamedTensor}, f::Dual, ::Dual
+    )
+    return frule_getfield(a_da, primal(f))
+end
+
 function rrule_getfield(a_da::CoDual{<:NamedTensor}, field, nargs::Int)
     a, da = primal(a_da), tangent(a_da)
     f = field_symbol(field)
@@ -175,6 +200,15 @@ end
 @is_primitive MinimalCtx Tuple{
     typeof(Mooncake._new_), Type{NamedTensor{N}}, Any, Vector{N},
 } where {N}
+function Mooncake.frule!!(
+        ::Dual{typeof(Mooncake._new_)}, ::Dual{Type{NamedTensor{N}}},
+        unnamed_dunnamed::Dual, names_dnames::Dual{Vector{N}}
+    ) where {N}
+    a_names = primal(names_dnames)
+    a = _NamedTensor(primal(unnamed_dunnamed), a_names)
+    da = _NamedTensor(tangent(unnamed_dunnamed), copy(a_names))
+    return Dual(a, da)
+end
 function Mooncake.rrule!!(
         ::CoDual{typeof(Mooncake._new_)}, ::CoDual{Type{NamedTensor{N}}},
         unnamed_dunnamed::CoDual, names_dnames::CoDual{Vector{N}}
