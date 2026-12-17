@@ -28,9 +28,10 @@ NamedOneTo(2, :i)×NamedOneTo(3, :j) NamedTensor{Symbol}:
 ```
 """
 struct NamedTensor{DimName} <: AbstractNamedTensor{DimName}
-    # The parent is usually an `AbstractArray`, but the field is left untyped so a non-array
-    # tensor backend (e.g. a TensorKit `TensorMap`, reached through TensorAlgebra's `ndims`/
-    # `axes`/algebra interface) can be the parent directly. See the TensorKit extension.
+    # Untyped on purpose, as a function barrier: operations like contraction by name can't infer
+    # the dimension order of their output, so typing the parent would make `NamedTensor` itself
+    # type-unstable. It also lets a non-array tensor backend with TensorAlgebra's interface, like
+    # a TensorKit `TensorMap`, be the parent directly (see the TensorKit extension).
     unnamed::Any
     names::Vector{DimName}
     # The sole inner constructor, and unchecked: it takes already-collected names and wraps them.
