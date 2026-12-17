@@ -1,20 +1,12 @@
+using AllocCheck: AllocCheck
 using ITensorBase: ITensorBase, Name, NamedTensor, NamedUnitRange, align, inds, name,
     nameperm, names_setdiff, to_inds, uniquename, unnamed
+using JET: JET
 using LinearAlgebra: dot, mul!, norm
 using MatrixAlgebraKit: qr_compact, svd_compact, svd_vals
 using Mooncake: Mooncake
 using Random: Random
 using Test: @test, @testset
-
-# `test_data` also runs inference and allocation checks through JET and AllocCheck, which can't
-# be test dependencies: JET needs a newer JuliaSyntax than the formatter in the docs environment
-# of this workspace. Mooncake's `test_hook` lets a test suite skip those checks.
-for f in (
-        Mooncake.TestUtils.test_opt, Mooncake.TestUtils.report_opt,
-        Mooncake.TestUtils.check_allocs,
-    )
-    @eval Mooncake.TestUtils.test_hook(_, ::typeof($f), args...; kws...) = nothing
-end
 
 # Mooncake can't differentiate through GPU array types such as `JLArray`, so these tests
 # only use CPU `Array`s.
