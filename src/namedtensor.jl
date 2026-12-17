@@ -49,7 +49,7 @@ end
 checkspace(ax, n) = nothing
 function checkspace(ax, n::NamedUnitRange)
     ax == space(n) && return nothing
-    throw(
+    return throw(
         ArgumentError(
             "The index $(n) asserts the space $(space(n)), which does not match the \
             corresponding axis $(ax) of the array."
@@ -77,7 +77,7 @@ end
 # dimension names were expected would splat into integers rather than name one dimension.
 checknotind(names) = nothing
 function checknotind(names::NamedUnitRange)
-    throw(
+    return throw(
         ArgumentError(
             "Got a single index (`NamedUnitRange` such as `Index`) as the dimension names. \
             Pass a tuple or vector, e.g. `ITensor(array, (i, j))`."
@@ -93,7 +93,7 @@ function checkbipartition(unnamed, codomain_inds, domain_inds)
     TensorAlgebra.hasbipartition(unnamed) || return nothing
     ncodomain = TensorAlgebra.ndims_codomain(unnamed)
     ncodomain == length(codomain_inds) && return nothing
-    throw(
+    return throw(
         ArgumentError(
             "Got $(length(codomain_inds)) codomain and $(length(domain_inds)) domain \
             dimensions, but the array is a map from $(TensorAlgebra.ndims_domain(unnamed)) \
