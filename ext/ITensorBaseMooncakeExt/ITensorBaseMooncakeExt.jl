@@ -39,12 +39,14 @@ Mooncake.tangent(t::NamedTensor, ::NoRData) = t
 rewrap(t::NamedTensor, parent) = parent === unnamed(t) ? t : _NamedTensor(parent, names(t))
 
 function Mooncake.zero_tangent_internal(t::NamedTensor, c::Mooncake.MaybeCache)
-    return _NamedTensor(Mooncake.zero_tangent_internal(unnamed(t), c), names(t))
+    return _NamedTensor(Mooncake.zero_tangent_internal(unnamed(t), c), copy(names(t)))
 end
 function Mooncake.randn_tangent_internal(
         rng::AbstractRNG, t::NamedTensor, c::Mooncake.MaybeCache
     )
-    return _NamedTensor(Mooncake.randn_tangent_internal(rng, unnamed(t), c), names(t))
+    return _NamedTensor(
+        Mooncake.randn_tangent_internal(rng, unnamed(t), c), copy(names(t))
+    )
 end
 function Mooncake.set_to_zero_internal!!(c::Mooncake.SetToZeroCache, t::NamedTensor)
     return rewrap(t, Mooncake.set_to_zero_internal!!(c, unnamed(t)))
@@ -181,7 +183,7 @@ function Mooncake.rrule!!(
     a_names = primal(names_dnames)
     dunnamed = tangent(tangent(unnamed_dunnamed), Mooncake.zero_rdata(a_unnamed))
     a = _NamedTensor(a_unnamed, a_names)
-    da = _NamedTensor(dunnamed, a_names)
+    da = _NamedTensor(dunnamed, copy(a_names))
     function NamedTensor_pullback(::NoRData)
         return NoRData(), NoRData(), Mooncake.zero_rdata(a_unnamed), NoRData()
     end
