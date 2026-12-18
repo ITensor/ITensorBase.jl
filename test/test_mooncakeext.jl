@@ -11,7 +11,7 @@ using Test: @test, @testset
 # Mooncake can't differentiate through GPU array types such as `JLArray`, so these tests
 # only use CPU `Array`s.
 @testset "MooncakeExt" begin
-    mode = Mooncake.ReverseMode
+    mode = nothing
     rng = Random.default_rng()
     is_primitive = false
     @testset "zero derivatives" begin
