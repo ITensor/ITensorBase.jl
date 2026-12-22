@@ -875,19 +875,25 @@ function Base.isequal(a1::AbstractNamedTensor, a2::AbstractNamedTensor)
     return isequal(unnamed(a1), unname(a2, names(a1)))
 end
 
-# Base version ignores dimension names.
+# Base version ignores dimension names. When the names are already in the same order the
+# storage is compared as is, without a permute, which some storage types (such as the diagonal
+# from a graded SVD) can't do in place.
 # TODO: Use `mapreduce(==, &&, a1, a2)`?
 # TODO: Handle `missing` values properly.
 function Base.:(==)(a1::AbstractNamedTensor, a2::AbstractNamedTensor)
     issetequal(names(a1), names(a2)) || return false
+    names(a1) == names(a2) && return unnamed(a1) == unnamed(a2)
     return unnamed(a1) == unname(a2, names(a1))
 end
 
 # Base version ignores dimension names.
 function Base.isapprox(a1::AbstractNamedTensor, a2::AbstractNamedTensor; kwargs...)
     issetequal(names(a1), names(a2)) || return false
+    names(a1) == names(a2) && return isapprox(unnamed(a1), unnamed(a2); kwargs...)
     return isapprox(unnamed(a1), unname(a2, names(a1)); kwargs...)
 end
+
+Base.iszero(a::AbstractNamedTensor) = iszero(unnamed(a))
 
 # Generalization of `Base.sort` to Tuples for Julia v1.10 compatibility.
 # TODO: Remove when we drop support for Julia v1.10.

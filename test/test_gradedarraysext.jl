@@ -1,6 +1,7 @@
-using GradedArrays: U1, fU1, sectors
+using GradedArrays: SU2, U1, fU1, sectors
 using ITensorBase:
     ITensorBase, ITensor, Index, align, inds, name, prime, space, unnamed, uuid
+using MatrixAlgebraKit: svd_compact
 using StableRNGs: StableRNG
 using TensorAlgebra: TensorAlgebra, dual, isdual, matricize, project, project_aux,
     tryproject, tryproject_aux, twist!, unchecked_project, unchecked_project_aux,
@@ -229,4 +230,24 @@ end
     c = copy(a)
     @test twist!(c, (j,)) === c
     @test twist!(copy(a), ()) == a
+end
+
+# The `S` of a graded SVD is stored as a fused diagonal, which can't be permuted to an arbitrary
+# layout, so comparisons with the names in the same order have to work without a permute.
+@testset "GradedArraysExt comparisons of an SVD's S ($(nameof(typeof(s))))" for s in
+    (
+        U1(0),
+        SU2(0),
+    )
+    rng = StableRNG(1234)
+    i = Index([s => 3, (s isa SU2 ? SU2(1) : U1(1)) => 2]; tags = "i")
+    j = prime(i)
+    for a in (zeros(Float64, (i,), (j,)), randn(rng, Float64, (i,), (j,)))
+        _, S, _ = svd_compact(a, (i,), (j,))
+        @test iszero(S) == iszero(a)
+        @test S == S
+        @test S ≈ S
+        @test iszero(S - S)
+        @test (S ≈ 2S) == iszero(a)
+    end
 end
