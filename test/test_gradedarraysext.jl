@@ -1,9 +1,9 @@
-using GradedArrays: SU2, U1, fU1, sectors
+using GradedArrays: SU2, U1, fU1, sectors, ×
 using ITensorBase:
     ITensorBase, ITensor, Index, align, inds, name, prime, space, unnamed, uuid
 using MatrixAlgebraKit: svd_compact
 using StableRNGs: StableRNG
-using TensorAlgebra: TensorAlgebra, dual, isdual, matricize, project, project_aux,
+using TensorAlgebra: TensorAlgebra, conjed, dual, isdual, matricize, project, project_aux,
     tryproject, tryproject_aux, twist!, unchecked_project, unchecked_project_aux,
     unmatricize
 using TensorKitSectors: FermionNumber
@@ -250,4 +250,14 @@ end
         @test iszero(S - S)
         @test (S ≈ 2S) == iszero(a)
     end
+end
+
+# The lazy conjugate contracts like the eager one on graded, fermionic data.
+@testset "GradedArraysExt conjed (eltype = $elt)" for elt in (Float64, ComplexF64)
+    rng = StableRNG(1234)
+    V = [fU1(0) × SU2(0) => 2, fU1(1) × SU2(1 // 2) => 1, fU1(2) × SU2(0) => 1]
+    i, j, k, l = Index(V), Index(V), Index(V), Index(V)
+    a = randn(rng, elt, (i, j), (k,))
+    b = randn(rng, elt, (i, j), (l,))
+    @test conjed(a) * b ≈ conj(a) * b
 end

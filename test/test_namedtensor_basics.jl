@@ -5,7 +5,7 @@ using ITensorBase: @names, AbstractNamedTensor, Name, NameMismatch, Named,
     product, rename, setnames, unname, unnamed, unnamedtype
 using LinearAlgebra: LinearAlgebra
 using Random: default_rng
-using TensorAlgebra: datatype
+using TensorAlgebra: conjed, datatype
 using Test: @test, @test_throws, @testset
 using VectorInterface: scalartype
 
@@ -385,6 +385,14 @@ end
         ca = conj(a)
         @test unnamed(ca) == conj(unnamed(a))
         @test names(ca) == names(a)
+
+        # `conjed` is the lazy conjugate, which agrees with `conj` in a contraction.
+        k = NamedOneTo(4, "k")
+        b = randn(elt, j, k)
+        @test unnamed(conjed(a)) == conjed(unnamed(a))
+        @test names(conjed(a)) == names(a)
+        @test conjed(a) * b ≈ conj(a) * b
+        @test conjed(conjed(a)) == a
 
         # `fill!` forwards to the underlying storage.
         b = randn(elt, i, j)
