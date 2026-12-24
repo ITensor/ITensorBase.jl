@@ -192,6 +192,10 @@ Base.CartesianIndices(a::AbstractNamedTensor) = CartesianIndices(axes(a))
 # graded tensors.
 Base.conj(a::AbstractNamedTensor) = conj.(a)
 
+function TensorAlgebra.conjed(a::AbstractNamedTensor)
+    return namedtensorof(a, TensorAlgebra.conjed(unnamed(a)))
+end
+
 # `LinearAlgebra.normalize` infers result eltype via `typeof(first(a)/nrm)`, which
 # scalar-indexes block-structured storage. `a / norm(a, p)` already preserves names.
 function LinearAlgebra.normalize(a::AbstractNamedTensor, p::Real = 2)
