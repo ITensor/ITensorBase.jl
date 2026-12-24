@@ -103,6 +103,14 @@ end
 # TODO: Use `Accessors.@set`?
 setname(r::NamedUnitRange, name) = NamedUnitRange(unnamed(r), name)
 
+function Base.convert(
+        ::Type{NamedUnitRange{Name, UnnamedT, Unnamed}}, r::NamedUnitRange
+    ) where {Name, UnnamedT, Unnamed}
+    return NamedUnitRange{Name, UnnamedT, Unnamed}(
+        convert(Unnamed, unnamed(r)), convert(Name, name(r))
+    )
+end
+
 # Equality and hashing answer identity ("is this the same leg?"), keyed on the name plus the
 # axis's ungraded extent (via `TensorAlgebra.ungrade`). Conjugation preserves the name and the
 # ungraded extent while flipping arrows and charge labels, so an index compares equal to its
