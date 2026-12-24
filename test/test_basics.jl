@@ -1,8 +1,8 @@
 using ITensorBase: ITensorBase, AbstractNamedTensor, ITensor, Index, IndexName, NamedTensor,
-    commonind, commoninds, gettag, hascommoninds, hastag, id, inds, name, names, nametype,
-    noncommonind, noncommoninds, noprime, operator, plev, prime, rename, setplev, settag,
-    sim, tags, trycommonind, trynoncommonind, tryuniqueind, unioninds, uniqueind,
-    uniqueinds, uniquename, uniquename_rng, unname, unnamed, unsettag, uuid
+    NamedUnitRange, commonind, commoninds, gettag, hascommoninds, hastag, id, inds, name,
+    names, nametype, noncommonind, noncommoninds, noprime, operator, plev, prime, rename,
+    setplev, settag, sim, tags, trycommonind, trynoncommonind, tryuniqueind, unioninds,
+    uniqueind, uniqueinds, uniquename, uniquename_rng, unname, unnamed, unsettag, uuid
 using Random: Random
 using Test: @test, @test_broken, @test_throws, @testset
 using UUIDs: UUID
@@ -142,6 +142,21 @@ using UUIDs: UUID
         @test gettag(i, "X") == "Y"
         @test plev(i) == 0
         @test length(tags(i)) == 1
+    end
+    @testset "convert NamedUnitRange" begin
+        i = Index(3)
+        v = [Index(2:4)]
+        v[1] = i
+        @test v[1] isa typeof(Index(2:4))
+        @test unnamed(v[1]) === 1:3
+        @test name(v[1]) == name(i)
+        @test convert(typeof(i), i) === i
+
+        r = NamedUnitRange(Base.OneTo(3), Int32(1))
+        r′ = convert(NamedUnitRange{Int, Int, UnitRange{Int}}, r)
+        @test r′ isa NamedUnitRange{Int, Int, UnitRange{Int}}
+        @test unnamed(r′) === 1:3
+        @test name(r′) === 1
     end
     @testset "NamedTensor basics" begin
         elt = Float64
